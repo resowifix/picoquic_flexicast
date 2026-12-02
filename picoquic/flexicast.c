@@ -11,6 +11,7 @@
 #define PICOQUIC_FC_ACTION_JOIN 0x01
 #define PICOQUIC_FC_ACTION_LEAVE 0x02
 #define PICOQUIC_FC_ACTION_LISTEN 0x04
+#define PICOQUIC_FC_ACTION_SYNC 0x06
 
 int picoquic_compare_flow_id(picoquic_fc_flow_id_t *flow_id_1,
                              picoquic_fc_flow_id_t *flow_id_2)
@@ -248,4 +249,30 @@ uint8_t* picoquic_format_fc_leave_state_frames(picoquic_cnx_t* cnx, uint8_t* byt
         }
     }
     return bytes;
+}
+
+void picoquic_on_fc_state_received(picoquic_cnx_t *cnx, int flow_index, uint64_t action, uint64_t action_data, uint64_t current_time)
+{
+    picoquic_fc_flow_t *flow = cnx->flows[flow_index];
+
+    switch (action) {
+    case PICOQUIC_FC_ACTION_JOIN:
+    break;
+    case PICOQUIC_FC_ACTION_LEAVE:
+        if (picoquic_fc_cli_unaware < flow->state && flow->state < picoquic_fc_srv_unaware) {
+            flow->state = picoquic_fc_cli_left;
+        }
+        else if (picoquic_fc_srv_unaware < flow->state && flow->state <= picoquic_fc_srv_left) {
+            flow->state = picoquic_fc_srv_left;
+        }
+        cnx->need_flow_update = 1;
+    break;
+    case PICOQUIC_FC_ACTION_LISTEN:
+    break;
+    case PICOQUIC_FC_ACTION_SYNC:
+        picoquic_update_sack_list(&flow->path->ack_ctx.sack_list, action_data, action_data, current_time);
+    break;
+    default:
+    break;
+    }
 }
