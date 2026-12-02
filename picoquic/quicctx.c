@@ -1401,7 +1401,7 @@ void picoquic_init_transport_parameters(picoquic_tp_t* tp)
     memset(tp, 0, sizeof(picoquic_tp_t));
     tp->initial_max_stream_data_bidi_local = 0x200000;
     tp->initial_max_stream_data_bidi_remote = 65635;
-    tp->initial_max_stream_data_uni = 65535;
+    tp->initial_max_stream_data_uni = 100000000000;
     tp->initial_max_data = PICOQUIC_INITIAL_FLOW_CONTROL_MAX;
     tp->initial_max_stream_id_bidir = 100000000000;
     tp->initial_max_stream_id_unidir = 100000000000;

@@ -628,6 +628,14 @@ int64_t picoquic_get_next_amt_wake_delay(picoquic_quic_t *quic, uint64_t current
     return delay;
 }
 
+void picoquic_amt_refresh(picoquic_amt_socket_ctx_t **samt_ctx, int nb_amt_sockets)
+{
+    for (int i = 0; i < nb_amt_sockets; i++) {
+        if (amt_gateway_next_timeout_ms(samt_ctx[i]->amt) < 1000)
+            amt_gateway_timeout(samt_ctx[i]->amt);
+    }
+}
+
 void packet_loop_open_flexicast_sockets(picoquic_quic_t *quic, picoquic_packet_loop_param_t *param,
         picoquic_socket_ctx_t *s_ctx, int *nb_sockets, picoquic_amt_socket_ctx_t ***samt_ctx,
         int *nb_amt_sockets, int *max_amt_sockets, uint8_t ecn_value, uint64_t current_time)
@@ -2727,6 +2735,8 @@ void* picoquic_packet_loop_v3(void* v_ctx)
         uint64_t previous_time;
 
         packet_loop_open_flexicast_sockets(quic, param, s_ctx, &nb_sockets, &samt_ctx, &nb_amt_sockets, &max_amt_sockets, ecn_value, current_time);
+
+        picoquic_amt_refresh(samt_ctx, nb_amt_sockets);
 
         picoquic_packet_loop_set_fds(poll_list, poll_list_size, s_ctx, nb_sockets,
                 sqmux_ctx, nb_qmux_sockets, samt_ctx, nb_amt_sockets, thread_ctx, current_time);
